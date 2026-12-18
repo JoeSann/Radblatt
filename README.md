@@ -41,9 +41,12 @@ Tap **Steuerung pausieren**, choose an interval, then start again. Try **220 ms*
 | Environment | Result |
 | --- | --- |
 | Galaxy Tab S5e (SM-T725), Android 11, JX-11 | Both directions and pointer suppression tested |
+| Honor Pad (HEY3-W00), Android 16, JX-11 | Both ring modes confirmed with the 0.3.1 beta, including the wheel and side buttons |
 | Other Android 10+ devices | Untested. Vendors may restrict input access or key injection |
 | MobileSheets | Targets `com.zubersoft.mobilesheetspro` |
 | Other rings | Untested. The decoder expects JX-11 swipe patterns or ABS_Y changes of +20 and −30 |
+
+On the Honor Pad, Android exposes one JX-11 as three input devices. From version 0.3.1, Radblatt groups the matching channels automatically. Pair the ring only once.
 
 If the ring sleeps, wake it and wait for Bluetooth to reconnect. If Android stops the service, restart Shizuku and Radblatt as needed. Check both directions before performing. When reporting compatibility, include the tablet model, Android version and wheel behaviour. Omit device addresses and serial numbers.
 
@@ -62,6 +65,6 @@ javac -encoding UTF-8 -d checks app/src/main/java/de/radblatt/ring/Decoder.java 
 java -cp checks de.radblatt.ring.DecoderTest
 ```
 
-The v0.3.0 APK carries Android version 0.3.0 (code 7) and was built directly with Android Build Tools 35.0.1, JDK 17 and NDK r27d.
+The v0.3.1 APK carries Android version 0.3.1 (code 9) and was built directly with Android Build Tools 35.0.1, JDK 17 and NDK r27d.
 
 [MIT license](LICENSE) · [Shizuku API 13.1.5 license](app/src/main/assets/Shizuku-API-LICENSE.txt). Install the Shizuku manager separately. Radblatt is an independent project.

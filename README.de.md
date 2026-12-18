@@ -44,7 +44,16 @@ Steuerung pausieren, Abstand wählen und wieder starten. 150 oder 220 ms zum Dur
 
 Die Hauptansicht und die Pedalbelegung werden erkannt. Das kann auch die Bibliothek oder Dialoge derselben Aktivität umfassen. Dort erhält Radblatt den Ring exklusiv. Der eingebaute Touchscreen bleibt separat. Andere Ringaktionen außer den unterstützten Rad-, Medien- und Zoomereignissen werden in dieser Zeit unterdrückt. Die Zuordnung der Tasten ist unabhängig von der Drehrichtung. Große Koordinatensprünge werden ignoriert. Der erste Schritt nach einer Positionsrücksetzung kann verloren gehen. Der Dienst fragt den Fensterfokus regelmäßig ab, was Akku kostet. Beim Verlassen von MobileSheets wird der Zugriff freigegeben. Zum Beenden in Radblatt pausieren. Bei Problemen Shizuku stoppen oder Tablet neu starten. Die Firmware bleibt unverändert.
 
-Getestet mit dem Galaxy Tab S5e SM-T725, Android 11 und JX-11 mit Wischgesten oder ABS_Y +20 und −30. Andere Varianten können abweichen. Vor einem Auftritt mit dem konkreten Tablet testen.
+## Kompatibilität
+
+| Tablet | Android | Praxistest mit JX-11 |
+| --- | --- | --- |
+| Galaxy Tab S5e (SM-T725) | 11 | Beide Drehrichtungen getestet. Der Mauszeiger bleibt stehen. |
+| Honor Pad (HEY3-W00) | 16 | Beide Ringmodi funktionieren. Rad und Seitentasten wurden mit der Beta von 0.3.1 getestet. |
+
+Auf dem Honor Pad meldet Android den JX-11 als drei Eingabegeräte. Ab Version 0.3.1 fasst Radblatt die zugehörigen Kanäle automatisch zusammen. Den Ring nur einmal koppeln. Wenn die Steuerung nach einem Neustart ausbleibt, zuerst prüfen, ob Shizuku läuft.
+
+Andere Varianten können abweichen. Vor einem Auftritt beide Richtungen mit dem eigenen Tablet testen.
 
 ## Quellcode
 

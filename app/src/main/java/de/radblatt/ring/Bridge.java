@@ -8,10 +8,10 @@ import java.lang.reflect.*;
 
 public final class Bridge extends Binder {
  static final String TOKEN="de.radblatt.ring.control";
- private static native int openRing(int number,String unique);
- private static native int axis(int fd);
+ private static native int openRing(int number,String unique,boolean consumer);
+ private static native int axis(int fd,int code);
  private static native int touchDown(int fd);
- private static native int next(int fd,int wait,long[] event);
+ private static native int next(int[] fds,int wait,long[] event);
  private static native int release(int fd);
  private volatile String state="Pausiert", selected="";
  private volatile boolean active;
@@ -37,7 +37,7 @@ public final class Bridge extends Binder {
    mapping=keys;
    active=true;generation++;worker.interrupt();
   } else if(code==2){active=false;generation++;worker.interrupt();}
-  else if(code==4){try{result=String.join("\n",devices().values());}catch(Exception ignored){}}
+  else if(code==4){try{result=String.join("\n",devices(new TreeMap<>()).values());}catch(Exception ignored){}}
   else result=(active?"1":"0")+"\n"+state+"\n"+count+"\n"+lastPress;
   reply.writeNoException();reply.writeString(result);return true;
  }
@@ -52,14 +52,17 @@ public final class Bridge extends Binder {
   }finally{p.destroy();}
   return out.toString();
  }
- static Map<Integer,String> devices()throws Exception{
-  Map<Integer,String> out=new TreeMap<>();boolean ring=false;int number=-1;
+ static Map<Integer,String> devices(Map<Integer,String> extra)throws Exception{
+  Map<Integer,String> main=new TreeMap<>(),out=null;int number=-1;
   for(String l:dump("input").split("\n")){
-   if(l.matches("\\d+: .*")){ring=l.matches("\\d+: JX-11");number=-1;}
-   else if(ring && l.matches("Path: /dev/input/event\\d+")){number=Integer.parseInt(l.substring(l.lastIndexOf("event")+5));out.put(number,"");}
-   else if(ring && number>=0 && l.matches("(?i)UniqueId: ([a-f0-9]{2}:){5}[a-f0-9]{2}"))out.put(number,l.substring(10).toUpperCase(Locale.ROOT));
+   if(l.matches("\\d+: .*")){
+    out=l.matches("\\d+: JX-11")?main:l.matches("\\d+: JX-11 Consumer Control")?extra:null;
+    number=-1;
+   }
+   else if(out!=null && l.matches("Path: /dev/input/event\\d+")){number=Integer.parseInt(l.substring(l.lastIndexOf("event")+5));out.put(number,"");}
+   else if(out!=null && number>=0 && l.matches("(?i)UniqueId: ([a-f0-9]{2}:){5}[a-f0-9]{2}"))out.put(number,l.substring(10).toUpperCase(Locale.ROOT));
   }
-  return out;
+  return main;
  }
  static int front()throws Exception{
   return RingFocus.classify(dump("window"));
@@ -92,28 +95,37 @@ public final class Bridge extends Binder {
   boolean second=false;
   try{System.loadLibrary("radblatt");}catch(Throwable e){state="Leser fehlt: "+e.getMessage();return;}
   while(true){
-   int fd=-1;
+   int[] fds=new int[8];Arrays.fill(fds,-1);
    try{
     if(!active){state="Pausiert";Thread.sleep(15000);continue;}
     int g=generation;
-    Map<Integer,String> list=devices();
+    Map<Integer,String> extra=new TreeMap<>();
+    Map<Integer,String> list=devices(extra);
     Integer n=null;
     for(Map.Entry<Integer,String> item:list.entrySet())if(selected.isEmpty()||selected.equalsIgnoreCase(item.getValue())){n=item.getKey();break;}
     if(n==null){previousRing=null;state="Warte auf JX-11";Thread.sleep(2400);continue;}
     int mode=front();
     if(mode==RingFocus.OUTSIDE){state="Bereit für MobileSheets";Thread.sleep(750);continue;}
     if(g!=generation || !active)continue;
-    fd=openRing(n,list.get(n));
+    int fd=fds[0]=openRing(n,list.get(n),false);
     if(fd<0){state=fd==-16?"Ring belegt – alten Dienst stoppen":"Kein Zugriff auf Ring ("+fd+")";Thread.sleep(2500);continue;}
-    String ring=n+"_"+list.get(n);
-    Decoder d=new Decoder(axis(fd),delay,mapping,ring.equals(previousRing)&&second);
+    String id=list.get(n);
+    int countFd=1;
+    if(!id.isEmpty())for(Map.Entry<Integer,String> item:extra.entrySet()){
+     if(!id.equals(item.getValue()) || countFd>=fds.length)continue;
+     int other=openRing(item.getKey(),id,true);
+     if(other>=0)fds[countFd++]=other;
+    }
+    int[] channels=Arrays.copyOf(fds,countFd);
+    String ring=n+"_"+id;
+    Decoder d=new Decoder(axis(fd,1),delay,mapping,ring.equals(previousRing)&&second);
     previousRing=ring;
     second=d.secondMode();
-    if(touchDown(fd)!=0)d.accept(1,330,1,0);
+    d.attach(axis(fd,53)>=0,axis(fd,0),touchDown(fd)!=0);
     long[] e=new long[4];long focus=SystemClock.uptimeMillis();
     state=mode==RingFocus.CONTROL?"Ring aktiv":"Ring in MobileSheets gesperrt";
     while(active && generation==g){
-     int r=next(fd,d.waitMillis(),e);if(r<0){previousRing=null;break;}
+     int r=next(channels,d.waitMillis(),e);if(r<0){previousRing=null;break;}
      int key=r==1?d.accept((int)e[0],(int)e[1],(int)e[2],e[3]):d.flush();
      second=d.secondMode();
      if(key!=0 || SystemClock.uptimeMillis()-focus>=800){
@@ -127,7 +139,7 @@ public final class Bridge extends Binder {
    }catch(InterruptedException ignored){}catch(Throwable e){
     state="Fehler: "+e.getClass().getSimpleName()+" "+e.getMessage();
     active=false;
-   }finally{if(fd>=0)release(fd);}
+   }finally{for(int fd:fds)if(fd>=0)release(fd);}
   }
  }
 }

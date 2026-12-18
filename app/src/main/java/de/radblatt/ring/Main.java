@@ -130,7 +130,7 @@ public class Main extends Activity {
   text(page,"Bei doppelten Seitenwechseln den Abstand erhöhen. Zum Ändern zuerst pausieren.",14,3,MUTE,false);
   setupButtons(page);
   text(page,"Radblatt sendet Befehle in der Hauptansicht und der Pedalbelegung von MobileSheets. In anderen erkannten MobileSheets-Ansichten wird der Ring blockiert. Nach einem Neustart Shizuku starten und Radblatt öffnen.",14,19,MUTE,false);
-  spec=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).processNameSuffix("wheel").version(7).daemon(true);
+  spec=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).processNameSuffix("wheel").version(8).daemon(true);
   Shizuku.addBinderReceivedListenerSticky(ready);Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
  }
  void setRings(String found){

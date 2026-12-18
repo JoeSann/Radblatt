@@ -30,6 +30,14 @@ final class Decoder {
   return buttons[slot+(second && buttons.length==10?5:0)];
  }
  private boolean touching;
+ private boolean multiTouch,firstY;
+ private int x=-1;
+ void attach(boolean mt,int currentX,boolean down){
+  multiTouch=mt;x=currentX;
+  touching=down;
+  path=-2; // Ignore an incomplete swipe when taking over the ring.
+  if(mt && down && x==495)second=true;
+ }
  // Only match complete JX-11 swipes between BTN_TOUCH down and up.
  // The first and reset coordinates can arrive outside that interval.
  private static final int[][] PATHS={
@@ -49,6 +57,8 @@ final class Decoder {
    return;
   }
   if(axis!=(path<2?0:1))return;
+  // Some Android multitouch drivers preserve the out-of-range final Y.
+  if(path==2 && step==5 && value==1200)value=1000;
   if(step>=PATHS[path].length || PATHS[path][step]!=value)path=-2;
   else step++;
  }
@@ -76,20 +86,29 @@ final class Decoder {
  int accept(int type,int code,int val,long ms){
   if(type==1 && code==330){
    pending=0;
-   if(val==1){touching=true;began=ms;path=-1;step=0;return 0;}
+   if(val==1){touching=true;firstY=true;began=ms;path=-1;step=0;return 0;}
    if(val!=0 || !touching)return 0;
    touching=false;
    return finish(ms);
   }
   int direction;
   if(type==3 && code==0){
+   x=val;
    if(touching)sample(0,val);
    else if(val==300 || val==700)horizontalUntil=ms+120;
    return 0;
   }
   if(type==3 && code==1){
    int d=val-y; y=val;
-   if(touching){sample(1,val);return 0;}
+   if(touching){
+    // On split HID devices the direct wheel holds one contact at X=495.
+    // The swipe wheel reports X=500 and ends the contact after each tick.
+    if(!multiTouch || x!=495){sample(1,val);return 0;}
+    if(firstY && (val==520 || val==470))d=val-500;
+    firstY=false;
+    if(d==20 || d==-30)return wheel(d==20?3:4,ms,true);
+    return 0;
+   }
    if(ms<=horizontalUntil && (val==500 || val==505))return 0;
    if(d==20)direction=3; else if(d==-30)direction=4; else return 0;
    // At these two positions a real wheel tick can also be the
