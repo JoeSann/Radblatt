@@ -6,6 +6,18 @@ Mit dem leisen Drehrad des JX-11 in MobileSheets blättern.
 
 ![JX-11 koppeln, Shizuku starten, Radblatt freigeben, MobileSheets öffnen](docs/setup.svg)
 
+## Zwei Ringmodi, eine oder zwei Belegungen
+
+Der JX-11 kann im Startmodus bleiben. Radblatt erkennt die simulierten Wischgesten und die direkten Radsignale nach dem Umschalten. Standardmäßig gilt dieselbe Belegung in beiden Modi. Vorhandene Einstellungen bleiben beim Update erhalten.
+
+1. **Steuerung pausieren** und unter **Rad und Tasten** den Schalter **Modi getrennt belegen** einschalten. Beim ersten Einschalten kopiert Radblatt die erste Belegung in die zweite.
+2. Rad hoch, Rad runter, Links, Mitte und Rechts je Modus einstellen. Beispielsweise in Modus 1 seitenweise blättern und in Modus 2 mit F1 und F2 zwischen Stücken wechseln. Dazu die Funktionstasten in MobileSheets den gewünschten Aktionen zuweisen.
+3. Mit **Steuerung starten** speichern. Tauschen und Zurücksetzen gelten nur für den jeweiligen Abschnitt. Ringauswahl und Mindestabstand gelten für beide Modi.
+
+Der Schalter ändert die Belegung in der App. Den Ring selbst schaltest du wie bisher um. Nach dem Wechsel zuerst am Rad drehen oder eine Wisch- bzw. Zoomtaste benutzen. Diese Aktion wird bereits mit der passenden Belegung ausgeführt. Lautstärke- und Mediensignale sind mehrdeutig und verwenden den zuletzt erkannten Modus, anfangs Modus 1.
+
+Schaltest du die getrennte Belegung aus, gilt wieder Modus 1 für beide. Die zweite Belegung bleibt für später gespeichert. In weiteren erkannten MobileSheets-Ansichten sperrt Radblatt die Eingaben des Rings, solange es ihn exklusiv hält.
+
 ## Rad und Tasten belegen
 
 Vor dem Update die Steuerung pausieren. Die signierte APK über die bisherige Version installieren und Radblatt öffnen.
@@ -32,7 +44,7 @@ Steuerung pausieren, Abstand wählen und wieder starten. 150 oder 220 ms zum Dur
 
 Die Hauptansicht und die Pedalbelegung werden erkannt. Das kann auch die Bibliothek oder Dialoge derselben Aktivität umfassen. Dort erhält Radblatt den Ring exklusiv. Der eingebaute Touchscreen bleibt separat. Andere Ringaktionen außer den unterstützten Rad-, Medien- und Zoomereignissen werden in dieser Zeit unterdrückt. Die Zuordnung der Tasten ist unabhängig von der Drehrichtung. Große Koordinatensprünge werden ignoriert. Der erste Schritt nach einer Positionsrücksetzung kann verloren gehen. Der Dienst fragt den Fensterfokus regelmäßig ab, was Akku kostet. Beim Verlassen von MobileSheets wird der Zugriff freigegeben. Zum Beenden in Radblatt pausieren. Bei Problemen Shizuku stoppen oder Tablet neu starten. Die Firmware bleibt unverändert.
 
-Getestete Hardware für die erste Version: Galaxy Tab S5e SM-T725, Android 11, JX-11 mit ABS_Y +20 und -30. Andere Varianten können abweichen. Vor einem Auftritt mit dem konkreten Tablet testen.
+Getestet mit dem Galaxy Tab S5e SM-T725, Android 11 und JX-11 mit Wischgesten oder ABS_Y +20 und −30. Andere Varianten können abweichen. Vor einem Auftritt mit dem konkreten Tablet testen.
 
 ## Quellcode
 

@@ -26,6 +26,11 @@ JNI(openRing)(JNIEnv *e,jclass c,jint n,jstring id) {
  if(ioctl(fd,EVIOCSCLOCKID,&clk)<0 || ioctl(fd,EVIOCGRAB,1)<0){ int err=errno;close(fd);return -err; }
  return fd;
 }
+JNI(touchDown)(JNIEnv *e,jclass c,jint fd){
+ unsigned char keys[(KEY_MAX+8)/8]={0};
+ if(ioctl(fd,EVIOCGKEY(sizeof(keys)),keys)<0)return 0;
+ return (keys[BTN_TOUCH/8]>>(BTN_TOUCH%8))&1;
+}
 JNI(axis)(JNIEnv *e,jclass c,jint fd){
  struct input_absinfo a;
  return ioctl(fd,EVIOCGABS(ABS_Y),&a)<0?-1:a.value;

@@ -10,6 +10,7 @@ public final class Bridge extends Binder {
  static final String TOKEN="de.radblatt.ring.control";
  private static native int openRing(int number,String unique);
  private static native int axis(int fd);
+ private static native int touchDown(int fd);
  private static native int next(int fd,int wait,long[] event);
  private static native int release(int fd);
  private volatile String state="Pausiert", selected="";
@@ -31,7 +32,7 @@ public final class Bridge extends Binder {
    String id=data.readString();
    if(id==null||!id.matches("(?i)([a-f0-9]{2}:){5}[a-f0-9]{2}|"))throw new IllegalArgumentException();
    selected=id;delay=Math.max(0,Math.min(800,data.readInt()));
-   int[] keys=new int[Decoder.DEFAULTS.length];
+   int[] keys=new int[data.readInt()==1?10:5];
    for(int i=0;i<keys.length;i++)keys[i]=Decoder.checked(data.readInt());
    mapping=keys;
    active=true;generation++;worker.interrupt();
@@ -60,8 +61,8 @@ public final class Bridge extends Binder {
   }
   return out;
  }
- static boolean front()throws Exception{
-  return Pattern.compile("com\\.zubersoft\\.mobilesheetspro/(?:com\\.zubersoft\\.mobilesheetspro)?\\.(?:MobileSheets|ui\\.activities\\.PedalActionActivity)\\b").matcher(dump("window")).find();
+ static int front()throws Exception{
+  return RingFocus.classify(dump("window"));
  }
  private Object manager;private Method inject;
  private boolean fallback;
@@ -87,6 +88,8 @@ public final class Bridge extends Binder {
   if(p.waitFor()!=0)throw new IOException("Android blockiert Tasteneingabe");
  }
  private void loop(){
+  String previousRing=null;
+  boolean second=false;
   try{System.loadLibrary("radblatt");}catch(Throwable e){state="Leser fehlt: "+e.getMessage();return;}
   while(true){
    int fd=-1;
@@ -96,21 +99,29 @@ public final class Bridge extends Binder {
     Map<Integer,String> list=devices();
     Integer n=null;
     for(Map.Entry<Integer,String> item:list.entrySet())if(selected.isEmpty()||selected.equalsIgnoreCase(item.getValue())){n=item.getKey();break;}
-    if(n==null){state="Warte auf JX-11";Thread.sleep(2400);continue;}
-    if(!front()){state="Bereit für MobileSheets";Thread.sleep(1200);continue;}
+    if(n==null){previousRing=null;state="Warte auf JX-11";Thread.sleep(2400);continue;}
+    int mode=front();
+    if(mode==RingFocus.OUTSIDE){state="Bereit für MobileSheets";Thread.sleep(750);continue;}
     if(g!=generation || !active)continue;
     fd=openRing(n,list.get(n));
     if(fd<0){state=fd==-16?"Ring belegt – alten Dienst stoppen":"Kein Zugriff auf Ring ("+fd+")";Thread.sleep(2500);continue;}
-    Decoder d=new Decoder(axis(fd),delay,mapping);
+    String ring=n+"_"+list.get(n);
+    Decoder d=new Decoder(axis(fd),delay,mapping,ring.equals(previousRing)&&second);
+    previousRing=ring;
+    second=d.secondMode();
+    if(touchDown(fd)!=0)d.accept(1,330,1,0);
     long[] e=new long[4];long focus=SystemClock.uptimeMillis();
-    state="Ring aktiv";
+    state=mode==RingFocus.CONTROL?"Ring aktiv":"Ring in MobileSheets gesperrt";
     while(active && generation==g){
-     int r=next(fd,300,e);if(r<0)break;
-     int key=r==1?d.accept((int)e[0],(int)e[1],(int)e[2],e[3]):0;
+     int r=next(fd,d.waitMillis(),e);if(r<0){previousRing=null;break;}
+     int key=r==1?d.accept((int)e[0],(int)e[1],(int)e[2],e[3]):d.flush();
+     second=d.secondMode();
      if(key!=0 || SystemClock.uptimeMillis()-focus>=800){
-      if(!front())break;
+      mode=front();
+      if(mode==RingFocus.OUTSIDE)break;
+      state=mode==RingFocus.CONTROL?"Ring aktiv":"Ring in MobileSheets gesperrt";
       focus=SystemClock.uptimeMillis();
-      if(key!=0 && active && g==generation && Math.abs(focus-e[3])<1500){send(key);count++;lastPress=SystemClock.elapsedRealtime();}
+      if(mode==RingFocus.CONTROL && key!=0 && active && g==generation && Math.abs(focus-e[3])<1500){send(key);count++;lastPress=SystemClock.elapsedRealtime();}
      }
     }
    }catch(InterruptedException ignored){}catch(Throwable e){
