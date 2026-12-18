@@ -15,8 +15,51 @@ public class Main extends Activity {
  static final int PAPER=0xfff5f4ed,INK=0xff113c39,GREEN=0xff096854,MUTE=0xff486560;
  final Handler h=new Handler(Looper.getMainLooper());
  final ExecutorService queue=Executors.newSingleThreadExecutor();
- SharedPreferences prefs;TextView status,details,caption;Button action,open,refresh;
- Spinner rings,speed;Switch reverse;
+ SharedPreferences prefs;TextView status,details;Button action,open,refresh,swap,reset;
+ Spinner rings,speed;
+ final Spinner[] buttons=new Spinner[Decoder.DEFAULTS.length];
+ final String[] positions={"Links","Mitte","Rechts","Rad hoch","Rad runter"};
+ void selectKey(int i,int key){
+  for(int k=0;k<Decoder.OUTPUTS.length;k++)if(Decoder.OUTPUTS[k]==key){buttons[i].setSelection(k);return;}
+ }
+ String keyLabel(int key){
+  switch(key){
+   case 0:return "Aus";
+   case 92:return "Bild hoch";
+   case 93:return "Bild runter";
+   case 21:return "Pfeil links";
+   case 22:return "Pfeil rechts";
+   case 19:return "Pfeil hoch";
+   case 20:return "Pfeil runter";
+   case 62:return "Leertaste";
+   case 66:return "Enter";
+   default:return "F"+(key-130);
+  }
+ }
+ void setupButtons(LinearLayout page){
+  text(page,"Rad und Tasten",21,24,INK,true);
+  text(page,"Zum Ändern pausieren. Beim Starten wird die Belegung gespeichert. Funktionstasten wie F1 kannst du in MobileSheets zuweisen.",15,5,MUTE,false);
+  List<String> labels=new ArrayList<>();
+  for(int key:Decoder.OUTPUTS)labels.add(keyLabel(key));
+  for(int i:new int[]{3,4,0,1,2}){
+   LinearLayout row=new LinearLayout(this);
+   row.setGravity(Gravity.CENTER_VERTICAL);add(page,row,6);
+   TextView label=text(row,positions[i],16,0,INK,true);
+   label.setLayoutParams(new LinearLayout.LayoutParams(dp(112),-2));
+   Spinner s=buttons[i]=spinner(row);s.setPrompt(positions[i]);
+   s.setContentDescription(positions[i]);choices(s,labels);
+   selectKey(i,prefs.getInt("button"+i,Decoder.initial(i,prefs.getBoolean("reverse",false))));
+   if(i==4)swap=button(page,"Radbelegungen tauschen",6,false,v->{
+    int up=buttons[3].getSelectedItemPosition();
+    buttons[3].setSelection(buttons[4].getSelectedItemPosition());buttons[4].setSelection(up);
+   });
+  }
+  reset=button(page,"Auf Standard zurücksetzen",10,false,v->{
+   for(int i=0;i<buttons.length;i++)selectKey(i,Decoder.DEFAULTS[i]);
+   Toast.makeText(this,"Standard gewählt. Zum Speichern Steuerung starten.",Toast.LENGTH_SHORT).show();
+  });
+  text(page,"Setzt alle fünf Belegungen zurück. Ring und Mindestabstand bleiben erhalten.",14,5,MUTE,false);
+ }
  final ArrayList<String> ids=new ArrayList<>();
  volatile IBinder service;boolean bound,active,visible,loading=true;
  Shizuku.UserServiceArgs spec;
@@ -53,18 +96,14 @@ public class Main extends Activity {
   open=button(page,"MobileSheets öffnen",9,false,v->launch("com.zubersoft.mobilesheetspro"));
   text(page,"Ring",18,22,INK,true);rings=spinner(page);rings.setPrompt("JX-11 auswählen");setRings("");
   refresh=button(page,"Verbundene Ringe aktualisieren",3,false,v->scan());
-  reverse=new Switch(this);reverse.setText("Drehrichtung umkehren");reverse.setTextSize(17);reverse.setTextColor(INK);reverse.setMinHeight(dp(52));
-  reverse.setChecked(prefs.getBoolean("reverse",false));add(page,reverse,16);
-  caption=text(page,"",15,0,MUTE,false);direction();
-  text(page,"Abstand zwischen zwei gleichen Impulsen",16,18,INK,true);
+  text(page,"Mindestabstand für gleiche Drehrichtung",16,18,INK,true);
   speed=spinner(page);choices(speed,Arrays.asList("150 ms","220 ms","320 ms","450 ms","600 ms"));speed.setSelection(prefs.getInt("speed",2));
   text(page,"Bei doppelten Seitenwechseln den Abstand erhöhen. Zum Ändern zuerst pausieren.",14,3,MUTE,false);
-  text(page,"Der Dienst übernimmt den ausgewählten Ring in der MobileSheets-Hauptansicht. Andere Ringaktionen sind dort gesperrt. Nach einem Neustart Shizuku starten und Radblatt öffnen.",14,19,MUTE,false);
-  reverse.setOnCheckedChangeListener((v,x)->direction());
-  spec=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).processNameSuffix("wheel").version(1).daemon(true);
+  setupButtons(page);
+  text(page,"Radblatt übernimmt den Ring in der Hauptansicht und der Pedalbelegung von MobileSheets. Nach einem Neustart Shizuku starten und Radblatt öffnen.",14,19,MUTE,false);
+  spec=new Shizuku.UserServiceArgs(new ComponentName(this,Bridge.class)).processNameSuffix("wheel").version(3).daemon(true);
   Shizuku.addBinderReceivedListenerSticky(ready);Shizuku.addBinderDeadListener(dead);Shizuku.addRequestPermissionResultListener(permission);
  }
- void direction(){caption.setText(reverse.isChecked()?"Hoch blättert vor, runter zurück.":"Hoch blättert zurück, runter vor.");}
  void setRings(String found){
   String chosen=prefs.getString("id","");ids.clear();ids.add("");
   if(!chosen.isEmpty())ids.add(chosen);
@@ -82,7 +121,8 @@ public class Main extends Activity {
  };
  void page(String title,String note,String label){
   status.setText(title);details.setText(note);action.setText(label);action.setEnabled(true);
-  boolean edit=service!=null&&!active;rings.setEnabled(edit);refresh.setEnabled(edit);reverse.setEnabled(edit);speed.setEnabled(edit);
+  boolean edit=service!=null&&!active;rings.setEnabled(edit);refresh.setEnabled(edit);swap.setEnabled(edit);reset.setEnabled(edit);speed.setEnabled(edit);
+  for(Spinner s:buttons)s.setEnabled(edit);
  }
  boolean granted(){return Shizuku.pingBinder()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}
  void connect(){
@@ -101,7 +141,11 @@ public class Main extends Activity {
   if(!Shizuku.pingBinder()){launch("moe.shizuku.privileged.api");return;}
   if(!granted()){Shizuku.requestPermission(11);return;}
   if(service==null){connect();return;}
-  if(!active)prefs.edit().putString("id",ids.get(rings.getSelectedItemPosition())).putBoolean("reverse",reverse.isChecked()).putInt("speed",speed.getSelectedItemPosition()).apply();
+  if(!active){
+   SharedPreferences.Editor edit=prefs.edit().putString("id",ids.get(rings.getSelectedItemPosition())).remove("reverse").putInt("speed",speed.getSelectedItemPosition());
+   for(int i=0;i<buttons.length;i++)edit.putInt("button"+i,Decoder.OUTPUTS[buttons[i].getSelectedItemPosition()]);
+   edit.apply();
+  }
   final int cmd=active?2:1;action.setEnabled(false);
   queue.execute(()->{try{call(cmd);h.postDelayed(this::read,350);}catch(Exception e){error(e);}});
  }
@@ -109,7 +153,8 @@ public class Main extends Activity {
   Parcel d=Parcel.obtain(),r=Parcel.obtain();
   try{
    d.writeInterfaceToken(Bridge.TOKEN);
-   if(code==1){d.writeString(prefs.getString("id",""));d.writeInt(prefs.getBoolean("reverse",false)?1:0);d.writeInt(new int[]{150,220,320,450,600}[prefs.getInt("speed",2)]);}
+   if(code==1){d.writeString(prefs.getString("id",""));d.writeInt(new int[]{150,220,320,450,600}[prefs.getInt("speed",2)]);}
+   if(code==1)for(int i=0;i<buttons.length;i++)d.writeInt(prefs.getInt("button"+i,Decoder.DEFAULTS[i]));
    IBinder b=service;if(b==null||!b.transact(code,d,r,0))throw new RemoteException();
    r.readException();return r.readString();
   }finally{d.recycle();r.recycle();}
@@ -119,7 +164,7 @@ public class Main extends Activity {
  void read(){
   if(service==null)return;
   queue.execute(()->{try{String[] a=call(3).split("\n");h.post(()->{
-   active=a[0].equals("1");String info=active?"Blätterbefehle seit Dienststart: "+a[2]:"Ring auswählen und Steuerung starten.";
+   active=a[0].equals("1");String info=active?"Befehle seit Dienststart: "+a[2]:"Ring auswählen und Steuerung starten.";
    page(a[1],info,active?"Steuerung pausieren":"Steuerung starten");
   });}catch(Exception e){error(e);}});
  }
