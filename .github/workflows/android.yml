@@ -1,0 +1,31 @@
+name: Android
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test wheel and button events
+        run: |
+          javac -encoding UTF-8 -d checks app/src/main/java/de/radblatt/ring/Decoder.java tests/DecoderTest.java
+          java -cp checks de.radblatt.ring.DecoderTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+      - run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Radblatt-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

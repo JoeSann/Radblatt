@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 180" role="img">
+<title>Radblatt • Setup</title>
+<rect width="960" height="180" rx="18" fill="#102d36"/>
+<g fill="none" stroke="#7ee6c9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="120" cy="61" rx="30" ry="33"/><rect x="106" y="21" width="28" height="37" rx="9" fill="#102d36"/><path d="M115 32h10m-10 8h10m-10 8h10"/>
+<path d="M360 21v36m-19-24a32 32 0 1 0 38 0"/>
+<path d="M600 19l30 12v23q0 26-30 41-30-15-30-41V31z M584 55l11 11 20-23"/>
+<path d="M840 36q-18-12-43-6v54q24-6 43 6 19-12 43-6V30q-25-6-43 6v54 M814 63V45l13-3m-13 21q-12-3-10 4 5 5 10-4 M852 47h18m-18 12h18m-18 12h18"/>
+<path opacity=".55" transform="translate(240 60)" d="M-19 0h38M9-10L19 0 9 10"/>
+<path opacity=".55" transform="translate(480 60)" d="M-19 0h38M9-10L19 0 9 10"/>
+<path opacity=".55" transform="translate(720 60)" d="M-19 0h38M9-10L19 0 9 10"/>
+</g><g font-family="sans-serif" text-anchor="middle" fill="white">
+<text x="120" y="126" font-size="22" font-weight="bold">1 · JX-11</text><text x="120" y="155" font-size="18" fill="#b3d9d9">Koppeln / Pair</text>
+<text x="360" y="126" font-size="22" font-weight="bold">2 · Shizuku</text><text x="360" y="155" font-size="18" fill="#b3d9d9">Starten / Start</text>
+<text x="600" y="126" font-size="22" font-weight="bold">3 · Radblatt</text><text x="600" y="155" font-size="18" fill="#b3d9d9">Erlauben / Allow</text>
+<text x="840" y="126" font-size="22" font-weight="bold">4 · MobileSheets</text><text x="840" y="155" font-size="18" fill="#b3d9d9">Öffnen / Open</text>
+</g></svg>
